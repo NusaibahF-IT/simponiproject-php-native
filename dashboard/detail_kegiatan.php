@@ -16,11 +16,13 @@ if (!$d) {
     die("Data tidak ditemukan");
 }
 
-// proteksi jika sudah validasi
+// sementara nonaktifkan validasi
+/*
 if ($d['status_validasi'] == 'valid') {
     echo "<script>alert('Data sudah divalidasi dan terkunci!'); window.location='kegiatan.php';</script>";
     exit;
 }
+*/
 ?>
 
 <!DOCTYPE html>
@@ -42,10 +44,36 @@ body {
     border-radius: 12px;
     box-shadow: 0 4px 10px rgba(0,0,0,0.05);
 }
+
+.content{
+    margin-left:250px;
+    padding:30px;
+    transition:0.3s;
+}
+
+@media(max-width:992px){
+    .content{
+        margin-left:90px;
+    }
+}
+
+@media(max-width:768px){
+    .content{
+        margin-left:0;
+        padding:20px;
+        padding-bottom:100px;
+    }
+}
 </style>
 </head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <body>
+<button class="mobile-menu-btn" onclick="toggleSidebar()">
+    ☰
+</button>
+
+<div class="overlay" onclick="toggleSidebar()"></div>
 
 <div class="container-box">
 
@@ -77,5 +105,17 @@ body {
 
 </div>
 
+<script>
+
+function toggleSidebar(){
+
+    document.querySelector(".sidebar")
+        .classList.toggle("active");
+
+    document.querySelector(".overlay")
+        .classList.toggle("active");
+}
+
+</script>
 </body>
 </html>

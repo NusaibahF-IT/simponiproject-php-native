@@ -1,138 +1,236 @@
 <?php
-$halaman = basename($_SERVER['PHP_SELF']);
+
+$role = $_SESSION['role'] ?? '';
+
+$current = basename($_SERVER['PHP_SELF']);
+
+function activeMenu($file, $current){
+    return $file == $current ? 'active-menu' : '';
+}
+
 ?>
 
-<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+<style>
+
+/* ===== SIDEBAR DESKTOP ===== */
+
+.sidebar{
+    width:250px;
+    height:100vh;
+    position:fixed;
+    left:0;
+    top:0;
+    background:#ffffff;
+    padding:24px;
+    box-shadow:0 4px 20px rgba(0,0,0,0.05);
+    z-index:999;
+    display:flex;
+    flex-direction:column;
+}
+
+.logo{
+    margin-bottom:40px;
+}
+
+.user-info{
+    margin-bottom:40px;
+}
+
+.user-info h5{
+    margin:0;
+    font-size:16px;
+    font-weight:600;
+}
+
+.user-info small{
+    color:#9ca3af;
+}
+
+.menu-title{
+    font-size:12px;
+    color:#9ca3af;
+    margin-bottom:14px;
+    text-transform:uppercase;
+}
+
+.menu{
+    display:flex;
+    flex-direction:column;
+    height:100%;
+}
+
+.menu-item{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding:14px 16px;
+    border-radius:14px;
+    text-decoration:none;
+    color:#374151;
+    margin-bottom:10px;
+    transition:0.2s;
+    font-weight:500;
+}
+
+.menu-item:hover{
+    background:#fff7ed;
+    color:#f97316;
+}
+
+.active-menu{
+    background:#f97316;
+    color:white !important;
+}
+
+.logout-btn{
+    margin-top:auto;
+}
+
+/* ===== MOBILE ===== */
+
+.mobile-menu-btn{
+    display:none;
+}
+
+.overlay{
+    display:none;
+}
+
+@media(max-width:768px){
+
+    .mobile-menu-btn{
+        display:flex;
+        position:fixed;
+        top:18px;
+        left:18px;
+        width:45px;
+        height:45px;
+        border:none;
+        border-radius:12px;
+        background:#f97316;
+        color:white;
+        font-size:22px;
+        align-items:center;
+        justify-content:center;
+        z-index:99999;
+        box-shadow:0 4px 10px rgba(0,0,0,0.2);
+    }
+
+    .sidebar{
+        transform:translateX(-100%);
+        transition:0.3s ease;
+    }
+
+    .sidebar.active{
+        transform:translateX(0);
+    }
+
+    .overlay{
+        position:fixed;
+        inset:0;
+        background:rgba(0,0,0,0.4);
+        z-index:998;
+    }
+
+    .overlay.active{
+        display:block;
+    }
+
+    .content{
+        margin-left:0 !important;
+        width:100% !important;
+        padding:20px !important;
+        padding-top:80px !important;
+    }
+}
+
+</style>
 
 <div class="sidebar">
 
-  <div class="logo-box">
-  <img src="../assets/logo.png" alt="logo">
-  </div>
+    <div>
 
-  <!-- Dashboard -->
-  <a href="index.php" class="<?= ($halaman == 'index.php') ? 'active' : '' ?>">
-    <i class="bi bi-house"></i>
-    Dashboard
-  </a>
+        <div class="logo">
+          <!-- SIMPONI-BPS -->
+           <img src="../assets/logo.png" alt="" width="200">
+        </div>
 
-  <!-- Data Kegiatan -->
-  <a href="data_kegiatan.php" class="<?= ($halaman == 'data_kegiatan.php') ? 'active' : '' ?>">
-    <i class="bi bi-folder"></i>
-    Data Kegiatan
-  </a>
+        <div class="user-info">
+            <h5><?= $_SESSION['username'] ?? 'User' ?></h5>
+            <small><?= strtoupper($role) ?></small>
+        </div>
 
-  <!-- Realisasi -->
-  <a href="realisasi.php" class="<?= ($halaman == 'realisasi.php') ? 'active' : '' ?>">
-    <i class="bi bi-bar-chart"></i>
-    Realisasi
-  </a>
+        <div class="menu-title">
+            Main Menu
+        </div>
 
-  <!-- Petugas -->
-  <a href="petugas.php" class="<?= ($halaman == 'petugas.php' || $halaman == 'petugas_detail.php') ? 'active' : '' ?>">
-    <i class="bi bi-person"></i>
-    Petugas
-  </a>
+    </div>
 
-  <!-- Tracking Honor -->
-  <a href="tracking_honor.php" class="<?= ($halaman == 'tracking_honor.php') ? 'active' : '' ?>">
-    <i class="bi bi-cash"></i>
-    Tracking Honor
-  </a>
+    <div class="menu">
 
-  <!-- Laporan -->
-  <a href="laporan.php" class="<?= ($halaman == 'laporan.php') ? 'active' : '' ?>">
-    <i class="bi bi-file-earmark-text"></i>
-    Laporan
-  </a>
+        <a href="index.php"
+           class="menu-item <?= activeMenu('index.php',$current) ?>">
+            <i class="fa fa-chart-pie"></i>
+            <span>Dashboard</span>
+        </a>
 
-  <br><br>
+        <?php if($role == 'ketua_tim'){ ?>
 
-  <a href="../auth/logout.php">
-    <i class="bi bi-box-arrow-right"></i>
-    Logout
-  </a>
+        <a href="perencanaan.php"
+           class="menu-item <?= activeMenu('perencanaan.php',$current) ?>">
+            <i class="fa fa-calendar"></i>
+            <span>Perencanaan</span>
+        </a>
+
+        <?php } ?>
+
+        <?php if($role == 'ppk' || $role == 'admin'){ ?>
+
+        <a href="kegiatan.php"
+           class="menu-item <?= activeMenu('kegiatan.php',$current) ?>">
+            <i class="fa fa-sitemap"></i>
+            <span>Kegiatan</span>
+        </a>
+
+        <a href="approve.php"
+           class="menu-item <?= activeMenu('approve.php',$current) ?>">
+            <i class="fa fa-check-circle"></i>
+            <span>Approval</span>
+        </a>
+
+        <a href="realisasi.php"
+           class="menu-item <?= activeMenu('realisasi.php',$current) ?>">
+            <i class="fa fa-chart-line"></i>
+            <span>Realisasi</span>
+        </a>
+
+        <?php } ?>
+
+        <?php if($role == 'admin'){ ?>
+
+        <a href="users.php"
+           class="menu-item <?= activeMenu('users.php',$current) ?>">
+            <i class="fa fa-users"></i>
+            <span>Users</span>
+        </a>
+
+        <!-- LAPORAN -->
+        <a href="laporan.php"
+        class="menu-item <?= activeMenu('laporan.php',$current) ?>">
+
+            <i class="fa fa-file-alt"></i>
+            Laporan
+
+        </a>
+
+        <?php } ?>
+
+        <a href="../auth/logout.php"
+           class="menu-item logout-btn">
+            <i class="fa fa-sign-out-alt"></i>
+            <span>Logout</span>
+        </a>
+
+    </div>
 
 </div>
-
-<style>
-.sidebar {
-  width: 240px;
-  height: 100vh;
-  position: fixed;
-  background: #ffffff;
-  padding: 25px 20px;
-  border-right: 1px solid #eee;
-}
-
-.sidebar h4 {
-  font-weight: 600;
-  margin-bottom: 30px;
-}
-
-.sidebar a:hover {
-  background: #fff7ed;
-  color: #f97316;
-}
-
-.sidebar a {
-  transition: all 0.2s ease-in-out;
-}
-
-/* MENU */
-.sidebar a {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  color: #555;
-  text-decoration: none;
-  margin-bottom: 10px;
-  transition: 0.2s;
-  font-size: 14px;
-}
-
-.sidebar a:hover {
-  background: #f3f4f6;
-}
-
-/* ACTIVE */
-.sidebar a.active {
-  background: #f97316;
-  color: white;
-  font-weight: 500;
-}
-
-/* ICON */
-.sidebar a i {
-  font-size: 18px;
-}
-
-/* LOGOUT */
-.sidebar a:last-child {
-  position: absolute;
-  bottom: 30px;
-  left: 20px;
-  right: 20px;
-}
-
-/* LOGO */
-.logo-box {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.logo-box img {
-  width: 185px;
-  object-fit: contain;
-}
-
-.logo-box {
-  background: #fff;
-  padding: 10px;
-  border-radius: 12px;
-}
-</style>

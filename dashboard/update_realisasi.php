@@ -1,54 +1,113 @@
 <?php
+
 include '../config/koneksi.php';
 
-$id = $_POST['id'];
+$kegiatan_id = $_POST['id'];
 
 $volume = $_POST['volume_realisasi'];
 $satuan = $_POST['satuan_realisasi'];
 $harga = $_POST['harga_realisasi'];
 
-// 🔥 hitung otomatis
 $nominal = $volume * $harga;
 
-// update detail
-mysqli_query($conn, "
-    UPDATE kegiatan 
-    SET 
-        volume_realisasi = '$volume',
-        satuan_realisasi = '$satuan',
-        harga_realisasi = '$harga',
-        nominal_realisasi = '$nominal'
-    WHERE id = '$id'
+$bulan = date('F');
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+/*
+|--------------------------------------------------------------------------
+| INSERT HISTORI REALISASI
+|--------------------------------------------------------------------------
+*/
+
+mysqli_query($conn,"
+INSERT INTO realisasi_detail
+(
+    kegiatan_id,
+    volume,
+    satuan,
+    harga,
+    nominal,
+    bulan,
+    created_at
+)
+
+VALUES
+(
+    '$kegiatan_id',
+    '$volume',
+    '$satuan',
+    '$harga',
+    '$nominal',
+    '$bulan',
+    NOW()
+)
 ");
 
-// 🔁 AUTO SUM KE ATAS (TETAP)
-function updateParent($conn, $id) {
+/*
+|--------------------------------------------------------------------------
+| UPDATE TOTAL REALISASI KEGIATAN
+|--------------------------------------------------------------------------
+*/
 
-    $data = mysqli_query($conn, "SELECT parent_id FROM kegiatan WHERE id='$id'");
+mysqli_query($conn,"
+UPDATE kegiatan
+SET
+
+    volume_realisasi = (
+        SELECT COALESCE(SUM(volume),0)
+        FROM realisasi_detail
+        WHERE kegiatan_id='$kegiatan_id'
+    ),
+
+    nominal_realisasi = (
+        SELECT COALESCE(SUM(nominal),0)
+        FROM realisasi_detail
+        WHERE kegiatan_id='$kegiatan_id'
+    )
+
+WHERE id='$kegiatan_id'
+");
+
+/*
+|--------------------------------------------------------------------------
+| AUTO SUM KE PARENT
+|--------------------------------------------------------------------------
+*/
+
+function updateParent($conn, $id){
+
+    $data = mysqli_query($conn,"
+    SELECT parent_id
+    FROM kegiatan
+    WHERE id='$id'
+    ");
+
     $row = mysqli_fetch_assoc($data);
 
     $parent_id = $row['parent_id'];
 
-    if (!$parent_id) return;
+    if(!$parent_id) return;
 
-    $sum = mysqli_query($conn, "
-        SELECT SUM(nominal_realisasi) as total 
-        FROM kegiatan 
-        WHERE parent_id = '$parent_id'
+    $sum = mysqli_query($conn,"
+    SELECT SUM(nominal_realisasi) as total
+    FROM kegiatan
+    WHERE parent_id='$parent_id'
     ");
 
     $total = mysqli_fetch_assoc($sum)['total'] ?? 0;
 
-    mysqli_query($conn, "
-        UPDATE kegiatan 
-        SET nominal_realisasi = '$total' 
-        WHERE id = '$parent_id'
+    mysqli_query($conn,"
+    UPDATE kegiatan
+    SET nominal_realisasi='$total'
+    WHERE id='$parent_id'
     ");
 
     updateParent($conn, $parent_id);
 }
 
-updateParent($conn, $id);
+updateParent($conn, $kegiatan_id);
 
-header("Location: kegiatan.php");
+header("Location: realisasi.php");
 exit;
+?>

@@ -1,185 +1,337 @@
 <?php
+session_start();
 include '../config/koneksi.php';
+
+if(!isset($_SESSION['login'])){
+    header("Location: ../index.php");
+    exit;
+}
 
 $id = $_GET['id'] ?? 0;
 
-// UPDATE (HANYA UNTUK DATA LAMA)
+// ambil kegiatan
+$k = mysqli_fetch_assoc(mysqli_query($conn,"
+SELECT * FROM kegiatan
+WHERE id='$id'
+"));
+
+if(!$k){
+    die("Kegiatan tidak ditemukan");
+}
+
+// update transaksi
 if(isset($_POST['update'])){
 
-  $id_edit = $_POST['id_edit'];
-  $tgl = $_POST['tanggal'];
-  $uraian = $_POST['uraian'];
-  $volume = $_POST['volume'];
-  $harga = $_POST['harga'];
+    $id_edit = $_POST['id_edit'];
+    $tanggal = $_POST['tanggal'];
+    $uraian  = $_POST['uraian'];
+    $volume  = $_POST['volume'];
+    $harga   = $_POST['harga'];
 
-  mysqli_query($conn, "UPDATE transaksi SET
-    tanggal='$tgl',
-    uraian='$uraian',
-    volume='$volume',
-    harga='$harga'
+    mysqli_query($conn,"
+    UPDATE transaksi SET
+        tanggal='$tanggal',
+        uraian='$uraian',
+        volume='$volume',
+        harga='$harga'
     WHERE id='$id_edit'
-  ");
+    ");
 
-  echo "<script>location='realisasi_detail.php?id=$id'</script>";
+    // update total realisasi
+    mysqli_query($conn,"
+    UPDATE kegiatan k
+    SET nominal_realisasi = (
+        SELECT COALESCE(SUM(volume * harga),0)
+        FROM transaksi
+        WHERE kegiatan_id = k.id
+    )
+    WHERE k.id='$id'
+    ");
+
+    header("Location: realisasi_detail.php?id=$id");
+    exit;
 }
 
-// ambil nama kegiatan
-$k = mysqli_fetch_assoc(mysqli_query($conn, "SELECT * FROM kegiatan WHERE id='$id'"));
+// ambil transaksi
+$data = mysqli_query($conn,"
+SELECT * FROM transaksi
+WHERE kegiatan_id='$id'
+ORDER BY id DESC
+");
 
-// 🔥 CEK MODE (BARU / LAMA)
-$cek = mysqli_query($conn, "SELECT * FROM realisasi_detail WHERE kegiatan_id='$id'");
-
-if(mysqli_num_rows($cek) > 0){
-    $mode = 'baru';
-    $data = mysqli_query($conn, "
-        SELECT * FROM realisasi_detail 
-        WHERE kegiatan_id='$id'
-        ORDER BY created_at DESC
-    ");
-} else {
-    $mode = 'lama';
-    $data = mysqli_query($conn, "
-        SELECT * FROM transaksi 
-        WHERE kegiatan_id='$id'
-    ");
-}
 ?>
 
 <!DOCTYPE html>
 <html>
 <head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Detail Realisasi</title>
 
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 
-<style>
-body { background:#f3f4f6; font-family:'Poppins'; }
-.content { margin-left:260px; padding:30px; }
+<link rel="stylesheet"
+href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
-.card-custom {
-  background:#fff;
-  border-radius:16px;
-  padding:25px;
-  box-shadow:0 4px 10px rgba(0,0,0,0.05);
+<style>
+
+body{
+    background:#f5f7fb;
+    font-family:'Poppins',sans-serif;
 }
 
-.btn-edit { background:#3b82f6; color:white; }
-.btn-delete { background:#ef4444; color:white; }
+.content{
+    margin-left:250px;
+    padding:30px;
+    transition:0.3s;
+}
+
+.card-ui{
+    background:white;
+    border-radius:20px;
+    padding:25px;
+    box-shadow:0 4px 20px rgba(0,0,0,0.05);
+}
+
+.table{
+    vertical-align:middle;
+}
+
+.table thead{
+    background:#f9fafb;
+}
+
+.table-responsive{
+    overflow-x:auto;
+}
+
+.btn-edit{
+    background:#3b82f6;
+    color:white;
+    border:none;
+}
+
+.btn-delete{
+    background:#ef4444;
+    color:white;
+    border:none;
+}
+
+.btn{
+    border-radius:10px;
+}
+
+
 </style>
 </head>
 
 <body>
+<button class="mobile-menu-btn" onclick="toggleSidebar()">
+    ☰
+</button>
 
+<div class="overlay" onclick="toggleSidebar()"></div>
 <?php include 'sidebar.php'; ?>
 
 <div class="content">
 
-<h4>Realisasi - <?= $k['nama_kegiatan'] ?></h4>
+    <div class="mb-4">
 
-<div class="card-custom">
+        <h3 style="font-weight:700;">
+            Detail Realisasi
+        </h3>
 
-<table class="table">
-
-<thead>
-<tr>
-  <th>No</th>
-  <th><?= $mode == 'baru' ? 'Bulan' : 'Tanggal' ?></th>
-  <th>Uraian</th>
-  <th>Jumlah (Rp)</th>
-  <th>Aksi</th>
-</tr>
-</thead>
-
-<tbody>
-
-<?php $no=1; while($d=mysqli_fetch_assoc($data)):
-
-if($mode == 'baru'){
-    $total = $d['nominal'];
-} else {
-    $total = ($d['volume'] ?? 0) * ($d['harga'] ?? 0);
-}
-?>
-
-<?php if($mode == 'lama'): ?>
-<!-- MODAL EDIT HANYA UNTUK DATA LAMA -->
-<div class="modal fade" id="modalEdit<?= $d['id'] ?>">
-  <div class="modal-dialog">
-    <div class="modal-content">
-
-      <div class="modal-header">
-        <h5>Edit Transaksi</h5>
-        <button class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-
-      <form method="POST">
-      <div class="modal-body">
-
-        <input type="hidden" name="id_edit" value="<?= $d['id'] ?>">
-
-        <input type="date" name="tanggal" value="<?= $d['tanggal'] ?>" class="form-control mb-2">
-
-        <input type="text" name="uraian" value="<?= $d['uraian'] ?>" class="form-control mb-2">
-
-        <input type="number" name="volume" value="<?= $d['volume'] ?>" class="form-control mb-2">
-
-        <input type="number" name="harga" value="<?= $d['harga'] ?>" class="form-control mb-2">
-
-      </div>
-
-      <div class="modal-footer">
-        <button class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-        <button name="update" class="btn btn-primary">Simpan</button>
-      </div>
-      </form>
+        <small style="color:#9ca3af;">
+            <?= $k['kode'] ?> - <?= $k['nama_kegiatan'] ?>
+        </small>
 
     </div>
-  </div>
+
+    <div class="card-ui">
+        <div class="table-responsive">
+        <table class="table">
+
+            <thead>
+
+                <tr>
+                    <th>Tanggal</th>
+                    <th>Uraian</th>
+                    <th>Volume</th>
+                    <th>Harga</th>
+                    <th>Total</th>
+                    <th>Aksi</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+            <?php while($d=mysqli_fetch_assoc($data)): 
+
+                $total = $d['volume'] * $d['harga'];
+
+            ?>
+
+            <tr>
+
+                <td>
+                    <?= date('d M Y', strtotime($d['tanggal'])) ?>
+                </td>
+
+                <td>
+                    <?= $d['uraian'] ?>
+                </td>
+
+                <td>
+                    <?= $d['volume'] ?>
+                </td>
+
+                <td>
+                    Rp <?= number_format($d['harga'],0,',','.') ?>
+                </td>
+
+                <td>
+                    <strong>
+                    Rp <?= number_format($total,0,',','.') ?>
+                    </strong>
+                </td>
+
+                <td>
+
+                    <button class="btn btn-edit btn-sm"
+                            data-bs-toggle="modal"
+                            data-bs-target="#edit<?= $d['id'] ?>">
+
+                        Edit
+
+                    </button>
+
+                    <a href="hapus_transaksi.php?id=<?= $d['id'] ?>&kegiatan=<?= $id ?>"
+                       class="btn btn-delete btn-sm"
+                       onclick="return confirm('Hapus transaksi?')">
+
+                        Hapus
+
+                    </a>
+
+                </td>
+
+            </tr>
+
+            <!-- MODAL -->
+            <div class="modal fade"
+                 id="edit<?= $d['id'] ?>">
+
+                <div class="modal-dialog">
+
+                    <div class="modal-content">
+
+                        <div class="modal-header">
+                            <h5>Edit Transaksi</h5>
+                        </div>
+
+                        <form method="POST">
+
+                            <div class="modal-body">
+
+                                <input type="hidden"
+                                       name="id_edit"
+                                       value="<?= $d['id'] ?>">
+
+                                <div class="mb-3">
+
+                                    <label>Tanggal</label>
+
+                                    <input type="date"
+                                           name="tanggal"
+                                           class="form-control"
+                                           value="<?= $d['tanggal'] ?>">
+
+                                </div>
+
+                                <div class="mb-3">
+
+                                    <label>Uraian</label>
+
+                                    <input type="text"
+                                           name="uraian"
+                                           class="form-control"
+                                           value="<?= $d['uraian'] ?>">
+
+                                </div>
+
+                                <div class="mb-3">
+
+                                    <label>Volume</label>
+
+                                    <input type="number"
+                                           name="volume"
+                                           class="form-control"
+                                           value="<?= $d['volume'] ?>">
+
+                                </div>
+
+                                <div class="mb-3">
+
+                                    <label>Harga</label>
+
+                                    <input type="number"
+                                           name="harga"
+                                           class="form-control"
+                                           value="<?= $d['harga'] ?>">
+
+                                </div>
+
+                            </div>
+
+                            <div class="modal-footer">
+
+                                <button type="button"
+                                        class="btn btn-secondary"
+                                        data-bs-dismiss="modal">
+
+                                    Batal
+
+                                </button>
+
+                                <button name="update"
+                                        class="btn btn-primary">
+
+                                    Simpan
+
+                                </button>
+
+                            </div>
+
+                        </form>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <?php endwhile; ?>
+
+            </tbody>
+
+        </table>
+
+    </div>
+   </div>
 </div>
-<?php endif; ?>
 
-<tr>
-  <td><?= $no++ ?></td>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js">
 
-  <td>
-    <?= $mode == 'baru' ? $d['bulan'] : $d['tanggal'] ?>
-  </td>
+function toggleSidebar(){
 
-  <td>
-    <?= $mode == 'baru' ? 'Realisasi dari Perencanaan' : $d['uraian'] ?>
-  </td>
+    document.querySelector(".sidebar")
+        .classList.toggle("active");
 
-  <td>Rp <?= number_format($total,0,',','.') ?></td>
+    document.querySelector(".overlay")
+        .classList.toggle("active");
+}
 
-  <td>
-    <?php if($mode == 'lama'): ?>
-      <button class="btn btn-edit btn-sm"
-        data-bs-toggle="modal"
-        data-bs-target="#modalEdit<?= $d['id'] ?>">
-        Edit
-      </button>
+</script>
 
-      <a href="hapus_transaksi.php?id=<?= $d['id'] ?>&kegiatan=<?= $id ?>" 
-         class="btn btn-delete btn-sm"
-         onclick="return confirm('Yakin?')">
-         Hapus
-      </a>
-    <?php else: ?>
-      <span class="text-muted">Auto (PPK)</span>
-    <?php endif; ?>
-  </td>
-</tr>
-
-<?php endwhile; ?>
-
-</tbody>
-
-</table>
-
-</div>
-
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

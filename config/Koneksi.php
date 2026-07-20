@@ -1,8 +1,8 @@
 <?php
-$host = "localhost";
-$user = "root";
-$pass = "root";
-$db   = "simponi_bps";
+$host = "sql202.infinityfree.com";
+$user = "if0_42379498";
+$pass = "TJCCJrdTnESvqj";
+$db   = "if0_42379498_simponi_bps";
 
 $conn = mysqli_connect($host, $user, $pass, $db);
 

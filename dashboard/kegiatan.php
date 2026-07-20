@@ -2,270 +2,467 @@
 session_start();
 include '../config/koneksi.php';
 
-// fungsi tampil tree
-function tampilTree($conn, $parent_id = null, $indent = 0) {
+/* ======================================================
+   FUNCTION TREE
+====================================================== */
 
-    $query = mysqli_query($conn, "
-        SELECT * FROM kegiatan 
+function tampilTree($conn, $parent_id = null, $indent = 0){
+
+    $query = mysqli_query($conn,"
+        SELECT * FROM kegiatan
         WHERE parent_id ".($parent_id ? "= '$parent_id'" : "IS NULL")."
         ORDER BY id ASC
     ");
 
-    while($d = mysqli_fetch_assoc($query)) {
+    while($d = mysqli_fetch_assoc($query)){
 
-        $pagu = $d['nominal_rka'] ?? 0;
-        $real = $d['nominal_realisasi'] ?? 0;
+        /*
+        ======================================================
+        REALISASI
+        ======================================================
+        */
 
-        $volume_rka = $d['volume_rka'] ?? 0;
-        $volume_real = $d['volume_realisasi'] ?? 0;
-        $satuan = $d['satuan_rka'] ?? '-';
+        $realisasi = mysqli_fetch_assoc(mysqli_query($conn,"
+            SELECT SUM(nominal_realisasi) as total_real,
+                   SUM(volume_realisasi) as volume_real
+            FROM realisasi
+            WHERE kegiatan_id = '".$d['id']."'
+        "));
 
-        $progress = $pagu > 0 ? ($real / $pagu) * 100 : 0;
-        $progress = min($progress, 100);
+        $real = $realisasi['total_real'] ?? 0;
+        $volume_real = $realisasi['volume_real'] ?? 0;
 
-        $color = $progress < 60 ? '#ef4444' : ($progress < 90 ? '#facc15' : '#22c55e');
+        /*
+        ======================================================
+        PAGU BARU
+        ======================================================
+        */
+
+        $pagu = $d['revisi_dipa'] ?? 0;
+        $rencana = $d['rencana_revisi'] ?? 0;
+        $sisa = $d['pagu_tersedia'] ?? 0;
+
+        /*
+        ======================================================
+        PROGRESS
+        ======================================================
+        */
+
+        $progress = 0;
+
+        if($pagu > 0){
+            $progress = ($real / $pagu) * 100;
+        }
+
+        $progress = min($progress,100);
+
+        /*
+        ======================================================
+        COLOR STATUS
+        ======================================================
+        */
+
+        if($progress < 60){
+            $color = '#ef4444';
+            $status = "<span class='badge bg-danger'>Bahaya</span>";
+        }
+        elseif($progress < 90){
+            $color = '#facc15';
+            $status = "<span class='badge bg-warning text-dark'>Waspada</span>";
+        }
+        else{
+            $color = '#22c55e';
+            $status = "<span class='badge bg-success'>Aman</span>";
+        }
+
+        /*
+        ======================================================
+        DETAIL CHECK
+        ======================================================
+        */
 
         $isDetail = $d['level'] == 'detail';
 
-        $level_class = match($d['level']) {
-        'program' => 'level-program',
-        'kegiatan' => 'level-kegiatan',
-        default => 'level-detail'
-         };
+        /*
+        ======================================================
+        ROW
+        ======================================================
+        */
 
-        echo "<tr class='tree-row' data-id='{$d['id']}' data-parent='".($parent_id ?? '')."'>";
+        echo "
+        <tr class='tree-row'
+            data-id='{$d['id']}'
+            data-parent='".($parent_id ?? '')."'>
 
-        // 🔥 NAMA + KODE (RAPI)
-        echo "<td>
-            <div style='display:flex; align-items:center;'>
+        ";
 
-                ".($isDetail ? "<span style='width:20px;'></span>" : "<span class='toggle-btn'>▶</span>")."
+        /*
+        ======================================================
+        NAMA
+        ======================================================
+        */
+
+        echo "
+        <td>
+
+            <div class='tree-name'>
+
+                ".(!$isDetail
+                    ? "<span class='toggle-btn'>▶</span>"
+                    : "<span style='width:18px'></span>"
+                )."
 
                 <span class='kode'>
                     {$d['kode']}
                 </span>
 
-                <span class='nama' style='margin-left:".($indent*12)."px;'>
+                <span class='nama'
+                      style='margin-left:".($indent * 12)."px'>
                     {$d['nama_kegiatan']}
                 </span>
 
             </div>
-        </td>";
 
-        // 🔥 VOLUME (HANYA DETAIL)
-        echo "<td class='text-center'>";
-        echo $isDetail ? "<small>R: $volume_rka<br>A: $volume_real</small>" : "-";
+        </td>
+        ";
+
+        /*
+        ======================================================
+        VOLUME
+        ======================================================
+        */
+
+        echo "
+        <td class='text-center'>
+        ";
+
+        if($isDetail){
+
+            echo "
+            <small>
+                R: {$d['rencana_revisi']}<br>
+                A: {$volume_real}
+            </small>
+            ";
+
+        }else{
+
+            echo "-";
+
+        }
+
         echo "</td>";
 
-        // 🔥 SATUAN
-        echo "<td class='text-center'>";
-        echo $isDetail ? $satuan : "-";
-        echo "</td>";
+        /*
+        ======================================================
+        SATUAN
+        ======================================================
+        */
 
-        // 🔥 PAGU
-        echo "<td>Rp ".number_format($pagu,0,',','.')."</td>";
+        echo "
+        <td class='text-center'>
+            ".($d['satuan_rka'] ?? '-')."
+        </td>
+        ";
 
-        // 🔥 REALISASI
-        echo "<td>Rp ".number_format($real,0,',','.')."</td>";
+        /*
+        ======================================================
+        PAGU
+        ======================================================
+        */
 
-        // 🔥 PROGRESS
-        echo "<td>
+        echo "
+        <td>
+            Rp ".number_format($pagu,0,',','.')."
+        </td>
+        ";
+
+        /*
+        ======================================================
+        REALISASI
+        ======================================================
+        */
+
+        echo "
+        <td>
+            Rp ".number_format($real,0,',','.')."
+        </td>
+        ";
+
+        /*
+        ======================================================
+        PROGRESS
+        ======================================================
+        */
+
+        echo "
+        <td>
+
             <div class='progress-bar-custom'>
-                <div style='width:{$progress}%; background:{$color}'></div>
+                <div style='width:{$progress}%;
+                            background:{$color}'>
+                </div>
             </div>
+
             <small>".round($progress)."%</small>
-        </td>";
 
-        // 🔥 STATUS
-        echo "<td>";
-        echo $progress < 60 
-            ? "<span class='badge bg-danger'>Bahaya</span>" 
-            : ($progress < 90 
-                ? "<span class='badge bg-warning text-dark'>Waspada</span>" 
-                : "<span class='badge bg-success'>Aman</span>");
-        echo "</td>";
+        </td>
+        ";
 
-        // 🔥 AKSI (HANYA DETAIL)
+        /*
+        ======================================================
+        STATUS
+        ======================================================
+        */
+
+        echo "
+        <td>
+            {$status}
+        </td>
+        ";
+
+        /*
+        ======================================================
+        AKSI
+        ======================================================
+        */
+
         echo "<td>";
-        echo $isDetail 
-            ? "<a href='detail_kegiatan.php?id={$d['id']}' class='btn btn-warning btn-sm'>Detail</a>" 
-            : "<span class='text-muted'>—</span>";
+
+        if($indent == 0){
+
+            echo "
+            <a href='hapus_kegiatan.php?id={$d['id']}'
+               class='btn btn-danger btn-sm'
+               onclick=\"return confirm('Hapus seluruh data?')\">
+
+               Hapus
+
+            </a>
+            ";
+
+        }
+        elseif($isDetail){
+
+            echo "
+            <a href='detail_kegiatan.php?id={$d['id']}'
+               class='btn btn-warning btn-sm'>
+
+               Detail
+
+            </a>
+            ";
+
+        }
+        else{
+
+            echo "<span class='text-muted'>—</span>";
+
+        }
+
         echo "</td>";
 
         echo "</tr>";
 
         tampilTree($conn, $d['id'], $indent + 1);
+
     }
+
 }
+
 ?>
 
 <!DOCTYPE html>
 <html>
 <head>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <title>Data Kegiatan</title>
+
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+
 <style>
-/* ===== GLOBAL ===== */
-body {
-  background: #f5f7fb;
-  font-family: 'Poppins', sans-serif;
-  color: #1f2937;
+
+body{
+    background:#f5f7fb;
+    font-family:'Poppins',sans-serif;
+    color:#1f2937;
 }
 
-.content {
-  margin-left: 260px;
-  padding: 30px;
+.content{
+    margin-left:250px;
+    padding:30px;
+    transition:0.3s;
 }
 
-/* ===== CARD ===== */
-.card {
-  border: none;
-  border-radius: 16px;
-  box-shadow: 0 6px 20px rgba(0,0,0,0.04);
+/* CARD */
+
+.card-ui{
+    background:white;
+    border-radius:20px;
+    padding:24px;
+    box-shadow:0 4px 20px rgba(0,0,0,0.05);
 }
 
-/* ===== HEADER ===== */
-h4 {
-  font-weight: 600;
-  margin-bottom: 20px;
+/* TABLE */
+
+.table{
+    vertical-align:middle;
 }
 
-/* ===== BUTTON ===== */
-.btn-success {
-  background: #22c55e;
-  border: none;
+.table thead th{
+    background:#f9fafb;
+    font-size:13px;
+    font-weight:600;
+    white-space:nowrap;
 }
 
-.btn-primary {
-  background: #3b82f6;
-  border: none;
+.table td{
+    white-space:nowrap;
 }
 
-.btn-warning {
-  background: #f59e0b;
-  border: none;
+.table-responsive{
+    overflow-x:auto;
 }
 
-.btn-sm {
-  border-radius: 8px;
+/* TREE */
+
+.tree-name{
+    display:flex;
+    align-items:center;
 }
 
-/* ===== TABLE ===== */
-.table {
-  border-collapse: separate;
-  border-spacing: 0 8px;
+.toggle-btn{
+    cursor:pointer;
+    width:18px;
+    margin-right:8px;
+    font-size:12px;
 }
 
-.table thead th {
-  position: sticky;
-  top: 0;
-  background: #f9fafb;
-  font-weight: 600;
-  font-size: 13px;
-  border-bottom: none;
+/* KODE */
+
+.kode{
+    background:#eef2f7;
+    border-radius:6px;
+    padding:4px 8px;
+    font-size:11px;
+    margin-right:10px;
+    min-width:90px;
+    text-align:center;
 }
 
-.table tbody tr {
-  background: white;
-  border-radius: 12px;
-  transition: 0.2s;
+/* PROGRESS */
+
+.progress-bar-custom{
+    width:100px;
+    height:8px;
+    border-radius:10px;
+    overflow:hidden;
+    background:#e5e7eb;
+    margin-bottom:5px;
 }
 
-.table tbody tr:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+.progress-bar-custom div{
+    height:8px;
 }
 
-/* ===== KODE BADGE ===== */
-.kode {
-  background: #eef2f7;
-  padding: 4px 8px;
-  border-radius: 6px;
-  font-size: 11px;
-  margin-right: 10px;
-  min-width: 85px;
-  text-align: center;
+/* MOBILE BUTTON */
+
+.mobile-menu-btn{
+    display:none;
+    position:fixed;
+    top:20px;
+    left:20px;
+    width:55px;
+    height:55px;
+    border:none;
+    border-radius:16px;
+    background:#f97316;
+    color:white;
+    font-size:24px;
+    z-index:999999;
 }
 
-/* ===== NAMA ===== */
-.nama {
-  font-size: 14px;
+/* RESPONSIVE */
+
+@media(max-width:992px){
+
+    .content{
+        margin-left:90px;
+    }
+
 }
 
-/* ===== LEVEL STYLE ===== */
-.level-program {
-  font-weight: 700;
-  color: #111827;
-}
+@media(max-width:768px){
 
-.level-kegiatan {
-  font-weight: 600;
-  color: #374151;
-}
+    .content{
+        margin-left:0;
+        padding:100px 16px 30px;
+    }
 
-.level-detail {
-  color: #6b7280;
-}
+    .mobile-menu-btn{
+        display:block;
+    }
 
-/* ===== PROGRESS ===== */
-.progress-bar-custom {
-  background: #e5e7eb;
-  height: 8px;
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.progress-bar-custom div {
-  height: 8px;
-  transition: 0.4s ease;
-}
-
-/* ===== BADGE ===== */
-.badge {
-  font-size: 11px;
-  border-radius: 6px;
-  padding: 4px 6px;
 }
 
 </style>
+
 </head>
 
 <body>
+
+<button class="mobile-menu-btn" onclick="toggleSidebar()">
+☰
+</button>
+
+<div class="overlay" onclick="toggleSidebar()"></div>
+
 <?php include 'sidebar.php'; ?>
 
 <div class="content">
 
-<h4>Data Kegiatan</h4>
+<h3 class="mb-4" style="font-weight:700;">
+    Data Kegiatan
+</h3>
 
-<div class="card p-4">
+<div class="card-ui">
 
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap gap-2 mb-4">
 
-    <div class="d-flex gap-2">
-        <a href="upload_excel.php" class="btn btn-success">
-            + Upload Excel
-        </a>
+    <a href="upload_excel.php" class="btn btn-success">
+        + Upload Excel
+    </a>
 
-        <a href="validasi_ppk.php" 
-           class="btn btn-primary"
-           onclick="return confirm('Yakin validasi data? Data akan dikunci.')">
-           Validasi Data
-        </a>
-    </div>
+    <a href="../assets/template/template_kegiatan.xlsx"
+       class="btn btn-info">
+
+       <i class="fa fa-download"></i>
+       Download Template
+
+    </a>
+
+    <a href="validasi_ppk.php"
+       class="btn btn-primary"
+       onclick="return confirm('Validasi data sekarang?')">
+
+       Validasi Data
+
+    </a>
 
 </div>
 
-<?php
-if (isset($_GET['status']) && $_GET['status'] == 'validated') {
-    echo "<div class='alert alert-success'>Data berhasil divalidasi</div>";
-}
-?>
+<div class="table-responsive">
 
-<table class="table">
+<table class="table align-middle">
 
 <thead>
+
 <tr>
+
 <th>Nama</th>
 <th>Volume</th>
 <th>Satuan</th>
@@ -274,11 +471,15 @@ if (isset($_GET['status']) && $_GET['status'] == 'validated') {
 <th>Progress</th>
 <th>Status</th>
 <th>Aksi</th>
+
 </tr>
+
 </thead>
 
 <tbody>
+
 <?php tampilTree($conn); ?>
+
 </tbody>
 
 </table>
@@ -287,47 +488,79 @@ if (isset($_GET['status']) && $_GET['status'] == 'validated') {
 
 </div>
 
+</div>
+
 <script>
-// sembunyikan child
-document.querySelectorAll(".tree-row").forEach(row => {
+
+/* ==========================================
+   TREE TOGGLE
+========================================== */
+
+document.querySelectorAll(".tree-row").forEach(row=>{
+
     const parent = row.dataset.parent;
-    if (parent !== "") {
+
+    if(parent !== ""){
         row.style.display = "none";
     }
+
 });
 
-// toggle
-document.querySelectorAll(".toggle-btn").forEach(btn => {
+document.querySelectorAll(".toggle-btn").forEach(btn=>{
 
-    if (btn.innerHTML.trim() === "") return;
-
-    btn.addEventListener("click", function() {
+    btn.addEventListener("click",function(){
 
         const row = this.closest("tr");
+
         const id = row.dataset.id;
-        const isOpen = this.innerHTML === "▼";
 
-        this.innerHTML = isOpen ? "▶" : "▼";
+        const open = this.innerHTML === "▼";
 
-        toggleChild(id, !isOpen);
+        this.innerHTML = open ? "▶" : "▼";
+
+        toggleChild(id,!open);
+
     });
+
 });
 
-function toggleChild(parentId, show) {
-    document.querySelectorAll(`tr[data-parent='${parentId}']`).forEach(child => {
+function toggleChild(parentId,show){
+
+    document.querySelectorAll(`tr[data-parent='${parentId}']`)
+    .forEach(child=>{
 
         child.style.display = show ? "" : "none";
 
-        if (!show) {
+        if(!show){
+
             const icon = child.querySelector(".toggle-btn");
-            if (icon && icon.innerHTML.trim() !== "") {
+
+            if(icon){
                 icon.innerHTML = "▶";
             }
+
         }
 
-        toggleChild(child.dataset.id, show);
+        toggleChild(child.dataset.id,show);
+
     });
+
 }
+
+/* ==========================================
+   SIDEBAR
+========================================== */
+
+function toggleSidebar(){
+
+    document.querySelector(".sidebar")
+    .classList.toggle("active");
+
+    document.querySelector(".overlay")
+    .classList.toggle("active");
+
+}
+
 </script>
 
 </body>

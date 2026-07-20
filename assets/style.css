@@ -1,0 +1,82 @@
+/* ===== GLOBAL ===== */
+body {
+  background:#f5f7fb;
+  font-family:'Poppins', sans-serif;
+  color:#1f2937;
+}
+
+.content {
+  margin-left:260px;
+  padding:30px;
+}
+
+/* ===== CARD ===== */
+.card-ui {
+  background:#fff;
+  border-radius:16px;
+  padding:20px;
+  box-shadow:0 6px 20px rgba(0,0,0,0.05);
+}
+
+/* ===== TABLE ===== */
+.table-ui {
+  border-collapse: separate;
+  border-spacing: 0 8px;
+}
+
+.table-ui thead th {
+  background:#f9fafb;
+  font-size:13px;
+  font-weight:600;
+  border:none;
+}
+
+.table-ui tbody tr {
+  background:#fff;
+  transition:0.2s;
+}
+
+.table-ui tbody tr:hover {
+  transform:translateY(-2px);
+  box-shadow:0 4px 12px rgba(0,0,0,0.05);
+}
+
+/* ===== BADGE KODE ===== */
+.badge-kode {
+  background:#eef2f7;
+  padding:4px 8px;
+  border-radius:6px;
+  font-size:11px;
+  margin-right:8px;
+  display:inline-block;
+}
+
+/* ===== BUTTON ===== */
+.btn-primary { background:#3b82f6; border:none; }
+.btn-success { background:#22c55e; border:none; }
+.btn-warning { background:#f59e0b; border:none; }
+.btn-danger  { background:#ef4444; border:none; }
+
+.btn-sm {
+  border-radius:8px;
+}
+
+/* ===== PROGRESS ===== */
+.progress-ui {
+  background:#e5e7eb;
+  height:8px;
+  border-radius:10px;
+  overflow:hidden;
+}
+
+.progress-ui div {
+  height:8px;
+  transition:0.4s;
+}
+
+/* ===== BADGE STATUS ===== */
+.badge-status {
+  font-size:11px;
+  padding:4px 6px;
+  border-radius:6px;
+}

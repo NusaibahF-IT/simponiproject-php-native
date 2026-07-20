@@ -23,8 +23,26 @@ if (!isset($_FILES['file_excel'])) {
     die("File tidak ditemukan");
 }
 
+$namaFile = $_FILES['file_excel']['name'];
+
+$ext = pathinfo($namaFile, PATHINFO_EXTENSION);
+
+// VALIDASI FORMAT
+if(strtolower($ext) != 'xlsx'){
+
+    die("
+    <script>
+        alert('File wajib format XLSX');
+        window.location='kegiatan.php';
+    </script>
+    ");
+}
+
+// LOAD FILE EXCEL
 $file = $_FILES['file_excel']['tmp_name'];
+
 $spreadsheet = IOFactory::load($file);
+
 $data = $spreadsheet->getActiveSheet()->toArray();
 
 // simpan last id tiap level
@@ -43,19 +61,27 @@ foreach ($data as $index => $row) {
     $kode = trim($row[0] ?? '');
     $nama = trim($row[1] ?? '');
 
+    $revisi = $row[2] ?? 0;
+    $revisi = preg_replace('/[^0-9]/', '', $revisi);
+
+    $rencana = $row[3] ?? 0;
+    $rencana = preg_replace('/[^0-9]/', '', $rencana);
+
+    $selisih = $revisi - $rencana;
+
+    $efisiensi = 0;
+
+    if($revisi > 0){
+        $efisiensi = ($selisih / $revisi) * 100;
+    }
+
+    $pagu_tersedia = $selisih;
+
+    if($revisi == '') $revisi = 0;
+    if($rencana == '') $rencana = 0;
+
     // skip baris kosong
     if ($kode == '' && $nama == '') continue;
-
-    // ===== CLEAN DATA =====
-    $volume = $row[2] ?? 0;
-    $volume = preg_replace('/[^0-9.]/', '', $volume);
-    if ($volume == '') $volume = 0;
-
-    $satuan = trim($row[3] ?? '');
-
-    $nominal = $row[5] ?? 0;
-    $nominal = preg_replace('/[^0-9]/', '', $nominal);
-    if ($nominal == '') $nominal = 0;
 
     $level = getLevel($kode);
 
@@ -76,17 +102,30 @@ foreach ($data as $index => $row) {
 
     // ===== QUERY (FIX UTAMA DI SINI) =====
     $query = "
-    INSERT INTO kegiatan 
-    (kode, nama_kegiatan, level, parent_id, volume_rka, satuan_rka, nominal_rka)
+    INSERT INTO kegiatan
+    (
+        kode,
+        nama_kegiatan,
+        level,
+        parent_id,
+        revisi_dipa,
+        rencana_revisi,
+        selisih,
+        efisiensi,
+        pagu_tersedia
+    )
+
     VALUES
     (
         '$kode',
         '$nama',
         '$level',
         ".($parent_id ? $parent_id : "NULL").",
-        '$volume',
-        '$satuan',
-        '$nominal'
+        '$revisi',
+        '$rencana',
+        '$selisih',
+        '$efisiensi',
+        '$pagu_tersedia'
     )
     ";
 
