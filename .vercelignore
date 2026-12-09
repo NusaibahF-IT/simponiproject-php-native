@@ -1,0 +1,8 @@
+.DS_Store
+.git
+.vercel
+uploads/*
+!uploads/.gitkeep
+vendor
+test_hash.php
+DEPLOY_VERCEL.md

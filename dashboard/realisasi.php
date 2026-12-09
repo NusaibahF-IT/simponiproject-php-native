@@ -1,34 +1,13 @@
 <?php
-session_start();
 include '../config/koneksi.php';
 
-if(!isset($_SESSION['login'])){
-    header("Location: ../index.php");
-    exit;
-}
+simponi_require_login('../index.php');
 
 // filter
 $search = $_GET['search'] ?? '';
 $bulan = $_GET['bulan'] ?? '';
 
-$where = "";
-
-if($search != ''){
-    $where = "WHERE nama_kegiatan LIKE '%$search%'";
-}
-
-// ambil kegiatan detail
-$where = "WHERE k.level='detail'";
-
-if($search != ''){
-    $where .= " AND k.nama_kegiatan LIKE '%$search%'";
-}
-
-if($bulan != ''){
-    $where .= " AND t.bulan='$bulan'";
-}
-
-$data = mysqli_query($conn,"
+$data = simponi_query($conn,"
 SELECT 
     k.*,
 
@@ -151,6 +130,8 @@ body{
 
 <div class="content">
 
+    <?= simponi_guest_banner(); ?>
+
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
 
         <div>
@@ -228,7 +209,7 @@ body{
 
             <tbody>
 
-            <?php while($d=mysqli_fetch_assoc($data)): 
+            <?php while($d=simponi_fetch_assoc($data)): 
 
                 $pagu = $d['revisi_dipa'] ?? 0;
                 $real = $d['realisasi_bulan'] ?? 0;
@@ -327,7 +308,7 @@ body{
 
                         <?php
 
-                        $cekPerencanaan = mysqli_fetch_assoc(mysqli_query($conn,"
+                        $cekPerencanaan = simponi_fetch_assoc(simponi_query($conn,"
                         SELECT *
                         FROM perencanaan
                         WHERE kegiatan_id='".$d['id']."'

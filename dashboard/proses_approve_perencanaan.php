@@ -1,12 +1,7 @@
 <?php
-
-session_start();
 include '../config/koneksi.php';
 
-if(!isset($_SESSION['login'])){
-    header("Location: ../index.php");
-    exit;
-}
+simponi_block_guest_write('approve.php');
 
 $id = $_GET['id'] ?? 0;
 

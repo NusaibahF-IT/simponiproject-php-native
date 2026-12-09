@@ -1,12 +1,7 @@
 <?php
-session_start();
 include '../config/koneksi.php';
 
-// proteksi admin
-if($_SESSION['role'] != 'admin'){
-    header("Location:index.php");
-    exit;
-}
+simponi_require_admin('index.php');
 
 $id = $_GET['id'] ?? 0;
 

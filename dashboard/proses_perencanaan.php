@@ -1,6 +1,8 @@
 <?php
 include '../config/koneksi.php';
 
+simponi_block_guest_write('perencanaan.php');
+
 $kegiatan_id = $_POST['kegiatan_id'];
 $volume = $_POST['volume'];
 $satuan = $_POST['satuan'];

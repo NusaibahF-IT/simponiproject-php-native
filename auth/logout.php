@@ -1,6 +1,6 @@
 <?php
-session_start();
-session_destroy();
+require_once __DIR__ . '/../config/session.php';
 
+simponi_clear_auth_session();
 header("Location: ../index.php");
-?>
+exit;

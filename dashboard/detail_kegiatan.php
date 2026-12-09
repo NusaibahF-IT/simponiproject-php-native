@@ -1,6 +1,8 @@
 <?php
 include '../config/koneksi.php';
 
+simponi_require_login('../index.php');
+
 // validasi id
 $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 
@@ -9,8 +11,8 @@ if (!$id) {
 }
 
 // ambil data
-$data = mysqli_query($conn, "SELECT * FROM kegiatan WHERE id='$id'");
-$d = mysqli_fetch_assoc($data);
+$data = simponi_query($conn, "SELECT * FROM kegiatan WHERE id='$id'");
+$d = simponi_fetch_assoc($data);
 
 if (!$d) {
     die("Data tidak ditemukan");

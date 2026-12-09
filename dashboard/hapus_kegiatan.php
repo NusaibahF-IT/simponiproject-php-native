@@ -1,6 +1,8 @@
 <?php
 include '../config/koneksi.php';
 
+simponi_block_guest_write('kegiatan.php');
+
 $id = $_GET['id'] ?? 0;
 
 // recursive delete

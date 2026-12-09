@@ -1,6 +1,7 @@
 <?php
-session_start();
 include '../config/koneksi.php';
+
+simponi_require_login('../index.php');
 
 if(!isset($_GET['id'])){
     die("ID tidak ditemukan");
@@ -8,7 +9,7 @@ if(!isset($_GET['id'])){
 
 $id = $_GET['id'];
 
-$query = mysqli_query($conn,"
+$query = simponi_query($conn,"
 SELECT 
     p.*,
     k.nama_kegiatan,
@@ -19,7 +20,7 @@ ON p.kegiatan_id = k.id
 WHERE p.id = '$id'
 ");
 
-$detail = mysqli_fetch_assoc($query);
+$detail = simponi_fetch_assoc($query);
 
 if(!$detail){
     die("Data perencanaan tidak ditemukan");
@@ -87,6 +88,8 @@ textarea.form-control{
 <?php include 'sidebar.php'; ?>
 
 <div class="content">
+
+<?= simponi_guest_banner(); ?>
 
 <h3 class="mb-4" style="font-weight:700;">
     Input Realisasi

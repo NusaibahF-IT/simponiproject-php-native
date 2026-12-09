@@ -103,13 +103,17 @@
 
         </form>
 
-        <div class="divider">OR</div>
+        <div class="divider text-muted small">ATAU</div>
 
-        <!-- Google Login -->
-        <button class="btn btn-outline-secondary w-100">
-          <img src="https://cdn-icons-png.flaticon.com/512/300/300221.png" width="18">
-          Sign in with Google
-        </button>
+        <!-- Guest Demo Login -->
+        <form action="auth/guest_login.php" method="POST">
+          <button type="submit" class="btn btn-outline-primary w-100 fw-semibold">
+            👁 Login as Guest (Demo Mode)
+          </button>
+          <p class="text-muted text-center mt-2 mb-0" style="font-size: 12px;">
+            Lihat simulasi dummy aplikasi SIMPONI-BPS secara read-only tanpa akses menu Users.
+          </p>
+        </form>
 
       </div>
     </div>

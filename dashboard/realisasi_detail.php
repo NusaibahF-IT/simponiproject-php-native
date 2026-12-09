@@ -1,16 +1,12 @@
 <?php
-session_start();
 include '../config/koneksi.php';
 
-if(!isset($_SESSION['login'])){
-    header("Location: ../index.php");
-    exit;
-}
+simponi_require_login('../index.php');
 
 $id = $_GET['id'] ?? 0;
 
 // ambil kegiatan
-$k = mysqli_fetch_assoc(mysqli_query($conn,"
+$k = simponi_fetch_assoc(simponi_query($conn,"
 SELECT * FROM kegiatan
 WHERE id='$id'
 "));
@@ -21,6 +17,7 @@ if(!$k){
 
 // update transaksi
 if(isset($_POST['update'])){
+    simponi_block_guest_write("realisasi_detail.php?id=$id");
 
     $id_edit = $_POST['id_edit'];
     $tanggal = $_POST['tanggal'];
@@ -53,7 +50,7 @@ if(isset($_POST['update'])){
 }
 
 // ambil transaksi
-$data = mysqli_query($conn,"
+$data = simponi_query($conn,"
 SELECT * FROM transaksi
 WHERE kegiatan_id='$id'
 ORDER BY id DESC
@@ -165,7 +162,7 @@ body{
 
             <tbody>
 
-            <?php while($d=mysqli_fetch_assoc($data)): 
+            <?php while($d=simponi_fetch_assoc($data)): 
 
                 $total = $d['volume'] * $d['harga'];
 

@@ -156,8 +156,10 @@ function activeMenu($file, $current){
         </div>
 
         <div class="user-info">
-            <h5><?= $_SESSION['username'] ?? 'User' ?></h5>
-            <small><?= strtoupper($role) ?></small>
+            <h5><?= htmlspecialchars($_SESSION['username'] ?? 'User', ENT_QUOTES, 'UTF-8') ?></h5>
+            <small>
+                <?= $role === 'guest' ? 'GUEST (DEMO MODE)' : strtoupper(htmlspecialchars($role, ENT_QUOTES, 'UTF-8')) ?>
+            </small>
         </div>
 
         <div class="menu-title">
@@ -174,7 +176,7 @@ function activeMenu($file, $current){
             <span>Dashboard</span>
         </a>
 
-        <?php if($role == 'ketua_tim'){ ?>
+        <?php if($role == 'ketua_tim' || $role == 'guest'){ ?>
 
         <a href="perencanaan.php"
            class="menu-item <?= activeMenu('perencanaan.php',$current) ?>">
@@ -184,7 +186,7 @@ function activeMenu($file, $current){
 
         <?php } ?>
 
-        <?php if($role == 'ppk' || $role == 'admin'){ ?>
+        <?php if($role == 'ppk' || $role == 'admin' || $role == 'guest'){ ?>
 
         <a href="kegiatan.php"
            class="menu-item <?= activeMenu('kegiatan.php',$current) ?>">
@@ -213,6 +215,10 @@ function activeMenu($file, $current){
             <i class="fa fa-users"></i>
             <span>Users</span>
         </a>
+
+        <?php } ?>
+
+        <?php if($role == 'admin' || $role == 'ppk' || $role == 'guest'){ ?>
 
         <!-- LAPORAN -->
         <a href="laporan.php"

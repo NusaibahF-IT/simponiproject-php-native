@@ -1,11 +1,7 @@
 <?php
-session_start();
 include '../config/koneksi.php';
 
-if($_SESSION['role'] != 'admin'){
-    header("Location:index.php");
-    exit;
-}
+simponi_require_admin('index.php');
 
 if(isset($_POST['simpan'])){
 

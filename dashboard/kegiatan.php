@@ -1,6 +1,7 @@
 <?php
-session_start();
 include '../config/koneksi.php';
+
+simponi_require_login('../index.php');
 
 /* ======================================================
    FUNCTION TREE
@@ -8,13 +9,13 @@ include '../config/koneksi.php';
 
 function tampilTree($conn, $parent_id = null, $indent = 0){
 
-    $query = mysqli_query($conn,"
+    $query = simponi_query($conn,"
         SELECT * FROM kegiatan
         WHERE parent_id ".($parent_id ? "= '$parent_id'" : "IS NULL")."
         ORDER BY id ASC
     ");
 
-    while($d = mysqli_fetch_assoc($query)){
+    while($d = simponi_fetch_assoc($query)){
 
         /*
         ======================================================
@@ -22,7 +23,7 @@ function tampilTree($conn, $parent_id = null, $indent = 0){
         ======================================================
         */
 
-        $realisasi = mysqli_fetch_assoc(mysqli_query($conn,"
+        $realisasi = simponi_fetch_assoc(simponi_query($conn,"
             SELECT SUM(nominal_realisasi) as total_real,
                    SUM(volume_realisasi) as volume_real
             FROM realisasi
@@ -424,6 +425,8 @@ body{
 <?php include 'sidebar.php'; ?>
 
 <div class="content">
+
+<?= simponi_guest_banner(); ?>
 
 <h3 class="mb-4" style="font-weight:700;">
     Data Kegiatan

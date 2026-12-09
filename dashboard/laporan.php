@@ -1,13 +1,9 @@
 <?php
-session_start();
 include '../config/koneksi.php';
 
-if(!isset($_SESSION['login'])){
-    header("Location: ../index.php");
-    exit;
-}
+simponi_require_login('../index.php');
 
-$data = mysqli_query($conn,"
+$data = simponi_query($conn,"
 SELECT 
     p.*,
     k.nama_kegiatan,
@@ -88,6 +84,8 @@ body{
 
 <div class="content">
 
+    <?= simponi_guest_banner(); ?>
+
     <!-- HEADER -->
 
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -145,7 +143,7 @@ body{
 
                 <tbody>
 
-                <?php while($d=mysqli_fetch_assoc($data)):
+                <?php while($d=simponi_fetch_assoc($data)):
 
                     $total = $d['volume'] * $d['harga'];
 

@@ -1,15 +1,11 @@
 <?php
-session_start();
 include '../config/koneksi.php';
 
-if (!isset($_SESSION['login'])) {
-    header("Location: ../index.php");
-    exit;
-}
+simponi_require_login('../index.php');
 
 // TOTAL APPROVED
-$approved = mysqli_fetch_assoc(
-    mysqli_query($conn,"
+$approved = simponi_fetch_assoc(
+    simponi_query($conn,"
     SELECT COUNT(*) as total
     FROM perencanaan
     WHERE status='approved'
@@ -17,8 +13,8 @@ $approved = mysqli_fetch_assoc(
 );
 
 // TOTAL PENDING
-$pending = mysqli_fetch_assoc(
-    mysqli_query($conn,"
+$pending = simponi_fetch_assoc(
+    simponi_query($conn,"
     SELECT COUNT(*) as total
     FROM perencanaan
     WHERE status='pending'
@@ -26,8 +22,8 @@ $pending = mysqli_fetch_assoc(
 );
 
 // TOTAL REJECTED
-$rejected = mysqli_fetch_assoc(
-    mysqli_query($conn,"
+$rejected = simponi_fetch_assoc(
+    simponi_query($conn,"
     SELECT COUNT(*) as total
     FROM perencanaan
     WHERE status='rejected'
@@ -39,24 +35,24 @@ $rejected = mysqli_fetch_assoc(
 ========================= */
 
 // TOTAL KEGIATAN
-$total_kegiatan = mysqli_fetch_assoc(
-    mysqli_query($conn,"
+$total_kegiatan = simponi_fetch_assoc(
+    simponi_query($conn,"
     SELECT COUNT(*) as total
     FROM kegiatan
 ")
 );
 
 // TOTAL PERENCANAAN
-$total_perencanaan = mysqli_fetch_assoc(
-    mysqli_query($conn,"
+$total_perencanaan = simponi_fetch_assoc(
+    simponi_query($conn,"
     SELECT COUNT(*) as total
     FROM perencanaan
 ")
 );
 
 // TOTAL REALISASI
-$total_realisasi = mysqli_fetch_assoc(
-    mysqli_query($conn,"
+$total_realisasi = simponi_fetch_assoc(
+    simponi_query($conn,"
     SELECT SUM(nominal_realisasi) as total
     FROM kegiatan
     WHERE level='detail'
@@ -64,8 +60,8 @@ $total_realisasi = mysqli_fetch_assoc(
 );
 
 // TOTAL PAGU
-$total_pagu = mysqli_fetch_assoc(
-    mysqli_query($conn,"
+$total_pagu = simponi_fetch_assoc(
+    simponi_query($conn,"
     SELECT SUM(pagu_tersedia) as total
     FROM kegiatan
     WHERE level='detail'
@@ -90,7 +86,7 @@ if($pagu > 0){
 $labels = [];
 $chartData = [];
 
-$chart = mysqli_query($conn, "
+$chart = simponi_query($conn, "
 SELECT 
     nama_kegiatan,
     pagu_tersedia
@@ -99,7 +95,7 @@ WHERE level='detail'
 LIMIT 8
 ");
 
-while($c = mysqli_fetch_assoc($chart)){
+while($c = simponi_fetch_assoc($chart)){
 
     $labels[] = $c['nama_kegiatan'];
     $chartData[] = $c['pagu_tersedia'];
@@ -109,7 +105,7 @@ while($c = mysqli_fetch_assoc($chart)){
    PERENCANAAN TERBARU
 ========================= */
 
-$perencanaan = mysqli_query($conn, "
+$perencanaan = simponi_query($conn, "
 SELECT 
     p.*,
     k.nama_kegiatan
@@ -119,7 +115,7 @@ ORDER BY p.id DESC
 LIMIT 5
 ");
 
-$efisiensiData = mysqli_query($conn,"
+$efisiensiData = simponi_query($conn,"
 SELECT 
     nama_kegiatan,
     revisi_dipa,
@@ -438,6 +434,14 @@ canvas{
 
 <div class="content">
 
+    <?= simponi_guest_banner(); ?>
+
+    <?php if (($_GET['denied'] ?? '') === 'users'): ?>
+    <div class="alert alert-danger mb-4" style="border-radius:14px;">
+        <strong>Akses Ditolak:</strong> Menu <strong>Users Management</strong> tidak tersedia untuk akun Guest / non-Admin.
+    </div>
+    <?php endif; ?>
+
     <!-- TOPBAR -->
     <div class="topbar">
 
@@ -590,7 +594,7 @@ canvas{
 
                     <?php
 
-                    $latest = mysqli_query($conn,"
+                    $latest = simponi_query($conn,"
                     SELECT p.*, k.nama_kegiatan
                     FROM perencanaan p
                     LEFT JOIN kegiatan k
@@ -599,7 +603,7 @@ canvas{
                     LIMIT 5
                     ");
 
-                    while($l=mysqli_fetch_assoc($latest)):
+                    while($l=simponi_fetch_assoc($latest)):
 
                     $total = $l['volume'] * $l['harga'];
 
@@ -683,7 +687,7 @@ canvas{
 
                     <tbody>
 
-                    <?php while($e=mysqli_fetch_assoc($efisiensiData)): ?>
+                    <?php while($e=simponi_fetch_assoc($efisiensiData)): ?>
 
                     <?php
 

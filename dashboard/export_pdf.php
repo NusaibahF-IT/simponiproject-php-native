@@ -1,13 +1,13 @@
 <?php
-
-session_start();
 include '../config/koneksi.php';
+
+simponi_require_login('../index.php');
 
 require '../vendor/autoload.php';
 
 use Dompdf\Dompdf;
 
-$data = mysqli_query($conn,"
+$data = simponi_query($conn,"
 SELECT 
     p.*,
     k.nama_kegiatan
@@ -38,7 +38,7 @@ Laporan Perencanaan SIMPONI-BPS
 
 $no = 1;
 
-while($d=mysqli_fetch_assoc($data)){
+while($d=simponi_fetch_assoc($data)){
 
 $total = $d['volume'] * $d['harga'];
 

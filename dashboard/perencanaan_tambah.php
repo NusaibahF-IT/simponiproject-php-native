@@ -1,14 +1,11 @@
 <?php
-session_start();
 include '../config/koneksi.php';
 
-if(!isset($_SESSION['login'])){
-    header("Location: ../index.php");
-    exit;
-}
+simponi_require_login('../index.php');
 
 // simpan
 if(isset($_POST['simpan'])){
+    simponi_block_guest_write('perencanaan.php');
 
     $kegiatan_id = $_POST['kegiatan_id'];
     $volume      = $_POST['volume'];
@@ -38,7 +35,7 @@ if(isset($_POST['simpan'])){
 }
 
 // ambil kegiatan detail
-$kegiatan = mysqli_query($conn,"
+$kegiatan = simponi_query($conn,"
 SELECT * FROM kegiatan
 WHERE level='detail'
 ORDER BY nama_kegiatan ASC
@@ -123,6 +120,8 @@ body{
 
 <div class="content">
 
+    <?= simponi_guest_banner(); ?>
+
     <div class="mb-4">
 
         <h3 style="font-weight:700;">
@@ -153,7 +152,7 @@ body{
                         -- Pilih Kegiatan --
                     </option>
 
-                    <?php while($k=mysqli_fetch_assoc($kegiatan)): ?>
+                    <?php while($k=simponi_fetch_assoc($kegiatan)): ?>
 
                         <option value="<?= $k['id'] ?>">
 

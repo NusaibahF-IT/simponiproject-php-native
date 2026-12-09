@@ -1,4 +1,6 @@
-<?php include '../config/koneksi.php'; 
+<?php
+include '../config/koneksi.php';
+simponi_require_login('../index.php');
 ?>
 
 <!DOCTYPE html>
